@@ -1,0 +1,33 @@
+STUDENT CHECK RESULTS
+============================================================
+
+Total CustomUsers: 1243
+Student role users: 1203
+Smart Student profiles: 1200
+
+First 3 Students:
+------------------------------------------------------------
+
+STU0001:
+  CustomUser exists: True
+  Username: STU0001
+  Role: STUDENT
+  Active: True
+  Student profile exists: True
+
+STU0002:
+  CustomUser exists: True
+  Username: STU0002
+  Role: STUDENT
+  Active: True
+  Student profile exists: True
+
+STU0003:
+  CustomUser exists: True
+  Username: STU0003
+  Role: STUDENT
+  Active: True
+  Student profile exists: True
+
+============================================================
+Check complete - see results above

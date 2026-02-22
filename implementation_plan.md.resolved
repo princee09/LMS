@@ -1,0 +1,541 @@
+# Smart Campus Management System - Implementation Plan
+
+## Project Overview
+
+We will build a **production-ready, full-stack web application** based on the Smart Campus Management System specification. This will be a complete Django-based system with a modern, responsive UI, role-based authentication, and all four core modules fully functional.
+
+---
+
+## Technology Stack
+
+### Backend
+- **Framework**: Django 5.0+ (Python 3.10+)
+- **Database**: SQLite (development) / PostgreSQL (production-ready)
+- **Authentication**: Django's built-in auth + custom role-based permissions
+- **Background Tasks**: Django Q or Celery (for notifications)
+- **API**: Django REST Framework (optional, for future mobile app)
+
+### Frontend
+- **Templates**: Django Templates (Jinja2-like)
+- **CSS Framework**: Custom CSS with modern design system (glassmorphism, gradients, animations)
+- **JavaScript**: Vanilla JS + Chart.js for visualizations
+- **Icons**: Font Awesome or Heroicons
+- **Responsive**: Mobile-first design
+
+### Optional AI Components
+- **Face Recognition**: OpenCV + face_recognition library
+- **Demand Prediction**: scikit-learn (Linear Regression)
+
+---
+
+## System Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                      USER INTERFACE                          │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │
+│  │ Student  │  │ Faculty  │  │  Admin   │  │  Public  │   │
+│  │Dashboard │  │Dashboard │  │Dashboard │  │  Pages   │   │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │
+└─────────────────────────────────────────────────────────────┘
+                            ↕
+┌─────────────────────────────────────────────────────────────┐
+│                   DJANGO BACKEND (MVT)                       │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │
+│  │ Attendance   │  │  Cafeteria   │  │  Academics   │     │
+│  │    App       │  │     App      │  │     App      │     │
+│  └──────────────┘  └──────────────┘  └──────────────┘     │
+│  ┌──────────────┐  ┌──────────────┐                        │
+│  │   Core/Auth  │  │  Resources   │                        │
+│  │     App      │  │     App      │                        │
+│  └──────────────┘  └──────────────┘                        │
+└─────────────────────────────────────────────────────────────┘
+                            ↕
+┌─────────────────────────────────────────────────────────────┐
+│                    DATABASE LAYER                            │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │
+│  │  Users   │  │Attendance│  │  Orders  │  │Resources │   │
+│  │ Profiles │  │  Records │  │  Slots   │  │Schedules │   │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │
+└─────────────────────────────────────────────────────────────┘
+                            ↕
+┌─────────────────────────────────────────────────────────────┐
+│                   OPTIONAL AI LAYER                          │
+│  ┌──────────────┐  ┌──────────────┐                        │
+│  │     Face     │  │    Demand    │                        │
+│  │ Recognition  │  │  Prediction  │                        │
+│  └──────────────┘  └──────────────┘                        │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Proposed Changes
+
+### 1. Project Setup & Core Infrastructure
+
+#### [NEW] Project Structure
+```
+smart_campus/
+├── manage.py
+├── requirements.txt
+├── README.md
+├── .env.example
+├── core/                      # Main project settings
+│   ├── __init__.py
+│   ├── settings.py
+│   ├── urls.py
+│   ├── wsgi.py
+│   └── asgi.py
+├── accounts/                  # Authentication & User Management
+│   ├── models.py             # CustomUser, StudentProfile, FacultyProfile
+│   ├── views.py              # Login, Logout, Registration
+│   ├── forms.py
+│   ├── decorators.py         # @student_required, @faculty_required
+│   └── templates/
+│       ├── login.html
+│       ├── student_dashboard.html
+│       ├── faculty_dashboard.html
+│       └── admin_dashboard.html
+├── attendance/               # Module 1: Smart Attendance
+│   ├── models.py            # Course, Attendance, AttendanceSession
+│   ├── views.py             # Faculty marking, Student viewing
+│   ├── ai_utils.py          # Face recognition (optional)
+│   ├── urls.py
+│   └── templates/
+│       ├── mark_attendance.html
+│       ├── view_attendance.html
+│       └── attendance_report.html
+├── cafeteria/               # Module 2: Food Pre-ordering
+│   ├── models.py           # FoodStall, MenuItem, Order, TimeSlot
+│   ├── views.py            # Menu, Cart, Order placement
+│   ├── analytics.py        # Demand tracking
+│   ├── urls.py
+│   └── templates/
+│       ├── menu.html
+│       ├── cart.html
+│       ├── order_history.html
+│       └── analytics_dashboard.html
+├── resources/              # Module 3: Resource Management
+│   ├── models.py          # Block, Classroom, Resource
+│   ├── views.py           # Utilization calculator
+│   ├── utils.py           # Workload calculations
+│   └── templates/
+│       └── resource_dashboard.html
+├── academics/             # Module 4: Remedial Classes
+│   ├── models.py         # RemedialClass, RemedialCode
+│   ├── views.py          # Scheduling, Code generation
+│   ├── urls.py
+│   └── templates/
+│       ├── schedule_makeup.html
+│       └── enter_code.html
+├── static/
+│   ├── css/
+│   │   ├── base.css      # Design system, variables
+│   │   ├── dashboard.css
+│   │   └── components.css
+│   ├── js/
+│   │   ├── main.js
+│   │   ├── charts.js
+│   │   └── attendance.js
+│   └── images/
+└── templates/
+    ├── base.html         # Base template with navbar
+    ├── home.html
+    └── components/
+        ├── navbar.html
+        └── footer.html
+```
+
+**Rationale**: This modular structure separates concerns, making the codebase maintainable and scalable. Each app is independent and can be developed/tested in isolation.
+
+---
+
+### 2. Authentication & User Management
+
+#### [NEW] accounts/models.py
+- **CustomUser**: Extends Django's AbstractUser with `role` field (STUDENT, FACULTY, ADMIN)
+- **StudentProfile**: Links to User, stores `registration_number`, `course`, `semester`, `parent_email`, `face_encoding` (blob)
+- **FacultyProfile**: Links to User, stores `employee_id`, `department`, `designation`
+
+#### [NEW] accounts/decorators.py
+Custom decorators for role-based access:
+```python
+@student_required
+@faculty_required
+@admin_required
+```
+
+#### [NEW] accounts/views.py
+- `LoginView`: Custom login with role-based redirect
+- `DashboardView`: Role-specific dashboards with relevant widgets
+
+**Why**: Django's built-in auth is secure and battle-tested. Custom roles ensure proper access control without third-party packages.
+
+---
+
+### 3. Module 1: Smart Attendance Management
+
+#### [NEW] attendance/models.py
+
+**Course Model**:
+- `course_code` (PK)
+- `course_name`
+- `faculty` (FK to FacultyProfile)
+- `semester`
+- `enrolled_students` (M2M to StudentProfile)
+
+**AttendanceSession Model**:
+- `course` (FK)
+- `date`
+- `created_by` (FK to Faculty)
+- `created_at`
+
+**Attendance Model**:
+- `session` (FK to AttendanceSession)
+- `student` (FK to StudentProfile)
+- `status` (PRESENT, ABSENT, LATE)
+- `marked_at`
+
+**Why separate AttendanceSession?** Groups all attendance records for a single class, making queries efficient.
+
+#### [NEW] attendance/views.py
+
+**`MarkAttendanceView` (Faculty)**:
+1. Faculty selects course
+2. System fetches enrolled students
+3. Displays checklist (all marked Present by default)
+4. Faculty unchecks absent students
+5. On submit:
+   - Creates `AttendanceSession`
+   - Bulk creates `Attendance` records
+   - Triggers notification task for absentees
+
+**`ViewAttendanceView` (Student)**:
+- Displays attendance percentage per course
+- Shows detailed records with dates
+
+**`AttendanceReportView` (Faculty/Admin)**:
+- Filters by course, date range
+- Exports to CSV
+
+#### [OPTIONAL] attendance/ai_utils.py
+- `detect_faces(image)`: Uses OpenCV to detect faces
+- `encode_face(face_image)`: Generates 128-d embedding
+- `match_face(encoding, student_encodings)`: Finds best match
+- `mark_attendance_from_image(image, course)`: End-to-end pipeline
+
+---
+
+### 4. Module 2: Smart Food Pre-ordering
+
+#### [NEW] cafeteria/models.py
+
+**FoodStall Model**:
+- `name`
+- `location`
+- `max_orders_per_slot`
+
+**MenuItem Model**:
+- `stall` (FK)
+- `name`
+- `price`
+- `is_available`
+
+**TimeSlot Model**:
+- `stall` (FK)
+- `start_time`
+- `end_time`
+- `current_orders` (calculated field)
+
+**Order Model**:
+- `student` (FK)
+- `items` (M2M to MenuItem)
+- `time_slot` (FK)
+- `token_number`
+- `status` (PENDING, READY, COLLECTED)
+- `created_at`
+
+#### [NEW] cafeteria/views.py
+
+**`MenuView`**:
+- Lists all stalls and items
+- Shows available time slots with capacity
+
+**`PlaceOrderView`**:
+1. Student adds items to cart
+2. Selects time slot
+3. Backend validates: `if slot.current_orders >= slot.max_capacity: raise ValidationError`
+4. Generates unique token (QR code using `qrcode` library)
+5. Creates order
+
+**`AnalyticsDashboardView` (Admin/Stall Owner)**:
+- Chart: Most ordered items (Chart.js bar chart)
+- Chart: Orders per time slot (line chart)
+- Table: Daily revenue
+
+#### [OPTIONAL] cafeteria/analytics.py
+- `predict_demand(item, date)`: Uses scikit-learn LinearRegression on historical data
+
+---
+
+### 5. Module 3: Campus Resource Management
+
+#### [NEW] resources/models.py
+
+**Block Model**:
+- `name`
+- `total_classrooms`
+
+**Classroom Model**:
+- `block` (FK)
+- `room_number`
+- `capacity`
+- `has_projector`, `has_ac` (booleans)
+
+**ClassSchedule Model**:
+- `classroom` (FK)
+- `course` (FK)
+- `day_of_week`
+- `start_time`, `end_time`
+- `enrolled_count`
+
+#### [NEW] resources/utils.py
+
+**`calculate_utilization(classroom)`**:
+```python
+def calculate_utilization(classroom):
+    schedules = classroom.schedules.all()
+    total_utilization = sum(s.enrolled_count / classroom.capacity for s in schedules)
+    return (total_utilization / len(schedules)) * 100 if schedules else 0
+```
+
+**`calculate_faculty_workload(faculty)`**:
+```python
+def calculate_faculty_workload(faculty):
+    courses = faculty.courses.all()
+    total_hours = sum(c.credit_hours for c in courses)
+    return total_hours
+```
+
+#### [NEW] resources/views.py
+- **`ResourceDashboardView`**: Shows utilization heatmap, underutilized rooms, overloaded faculty
+
+---
+
+### 6. Module 4: Remedial Class Management
+
+#### [NEW] academics/models.py
+
+**RemedialClass Model**:
+- `course` (FK)
+- `faculty` (FK)
+- `classroom` (FK)
+- `scheduled_date`
+- `start_time`, `end_time`
+- `code` (6-char alphanumeric, unique)
+- `code_expiry` (datetime)
+
+**RemedialAttendance Model**:
+- `remedial_class` (FK)
+- `student` (FK)
+- `marked_at`
+
+#### [NEW] academics/views.py
+
+**`ScheduleMakeupView` (Faculty)**:
+1. Faculty selects missed course
+2. System queries available slots:
+   - Faculty is free
+   - Classroom is free
+   - Students have no clash
+3. Faculty picks slot
+4. System generates code: `secrets.token_urlsafe(6)[:6].upper()`
+5. Code expires 15 minutes after class end time
+
+**`EnterCodeView` (Student)**:
+1. Student enters code
+2. Backend validates:
+   ```python
+   if code == remedial_class.code and now() < remedial_class.code_expiry:
+       RemedialAttendance.objects.create(...)
+   ```
+
+---
+
+### 7. Frontend & Design System
+
+#### [NEW] static/css/base.css
+Design tokens:
+```css
+:root {
+  --primary: #6366f1;
+  --primary-dark: #4f46e5;
+  --bg-glass: rgba(255, 255, 255, 0.1);
+  --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.1);
+  --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+```
+
+Features:
+- Glassmorphism cards
+- Smooth hover transitions
+- Micro-animations on buttons
+- Responsive grid layout
+
+#### [NEW] static/js/charts.js
+- Uses Chart.js to render attendance trends, food demand, resource utilization
+
+#### [NEW] templates/base.html
+- Navbar with role-based menu items
+- Footer with credits
+- Notification toast container
+
+---
+
+## Database Schema Diagram (Simplified)
+
+```
+┌─────────────┐       ┌──────────────┐       ┌─────────────┐
+│   User      │──────<│StudentProfile│>──────│ Attendance  │
+│             │       │              │       │             │
+└─────────────┘       └──────────────┘       └─────────────┘
+      │                      │                       │
+      │                      │                       │
+      │               ┌──────▼──────┐         ┌──────▼──────┐
+      │               │   Course    │─────────│AttendSession│
+      │               └─────────────┘         └─────────────┘
+      │
+      │               ┌─────────────┐
+      └──────────────>│FacultyProfile│
+                      └─────────────┘
+                             │
+                      ┌──────▼──────┐
+                      │RemedialClass│
+                      └─────────────┘
+
+┌──────────────┐       ┌─────────────┐       ┌─────────────┐
+│  FoodStall   │──────<│  MenuItem   │>──────│   Order     │
+└──────────────┘       └─────────────┘       └─────────────┘
+      │                                              │
+      │                                              │
+      └──────────────────┐                    ┌──────▼──────┐
+                   ┌─────▼─────┐              │  TimeSlot   │
+                   │ TimeSlot  │──────────────┘
+                   └───────────┘
+
+┌─────────────┐       ┌─────────────┐       ┌─────────────┐
+│   Block     │──────<│ Classroom   │>──────│ClassSchedule│
+└─────────────┘       └─────────────┘       └─────────────┘
+```
+
+---
+
+## Verification Plan
+
+### Automated Tests
+We will create Django unit tests for:
+1. **Authentication**: Test role-based login redirects
+2. **Attendance**: Test bulk marking, notification trigger
+3. **Cafeteria**: Test slot capacity validation, order creation
+4. **Resources**: Test utilization calculation accuracy
+5. **Remedial**: Test code generation, expiry validation
+
+**Command**: `python manage.py test`
+
+### Manual Verification
+1. **User Flows**:
+   - Student: Login → View attendance → Pre-order food → Enter remedial code
+   - Faculty: Login → Mark attendance → Schedule makeup class
+   - Admin: Login → View analytics dashboards
+
+2. **UI Testing**:
+   - Test on Chrome, Firefox, Safari
+   - Test responsive design on mobile (Chrome DevTools)
+   - Verify all charts render correctly
+
+3. **Edge Cases**:
+   - Try marking duplicate attendance
+   - Try ordering when slot is full
+   - Try entering expired remedial code
+   - Try accessing faculty page as student (should redirect)
+
+### Performance Testing
+- Use Django Debug Toolbar to check query counts
+- Ensure attendance marking completes in < 2 seconds for 100 students
+
+---
+
+## Development Phases
+
+### Phase 1: Foundation (Days 1-2)
+- Django project setup
+- Database models for all apps
+- Basic authentication and dashboards
+
+### Phase 2: Core Modules (Days 3-5)
+- Attendance module (faculty + student views)
+- Cafeteria module (ordering + analytics)
+
+### Phase 3: Advanced Features (Days 6-7)
+- Resource management
+- Remedial class system
+
+### Phase 4: Polish & Testing (Days 8-9)
+- Frontend design system
+- Charts and visualizations
+- Unit tests
+- Bug fixes
+
+### Phase 5: Documentation (Day 10)
+- README with setup instructions
+- Code comments
+- API documentation (if REST API is built)
+
+---
+
+## Future Enhancements (Post-MVP)
+
+1. **Mobile App**: Convert to React Native or Flutter
+2. **Real-time Notifications**: WebSockets for live updates
+3. **Payment Integration**: Razorpay/Stripe for food orders
+4. **IoT Integration**: Classroom occupancy sensors
+5. **Advanced AI**: Chatbot for student queries
+6. **Blockchain**: Tamper-proof academic records
+
+---
+
+## Risk Mitigation
+
+| Risk | Mitigation |
+|------|------------|
+| AI face recognition accuracy | Make it optional; provide manual override |
+| Database performance with large data | Use indexing, pagination, caching |
+| Time slot conflicts | Implement database-level constraints |
+| Security vulnerabilities | Use Django's CSRF protection, parameterized queries |
+
+---
+
+## Success Criteria
+
+✅ All 4 modules fully functional  
+✅ Role-based authentication working  
+✅ Responsive UI on desktop and mobile  
+✅ No critical bugs in user flows  
+✅ Code is well-commented and documented  
+✅ Project demonstrates strong Python/Django fundamentals  
+
+---
+
+## Deliverables
+
+1. **Source Code**: Complete Django project
+2. **Database**: SQLite file with sample data
+3. **README.md**: Setup and usage instructions
+4. **requirements.txt**: All dependencies
+5. **Demo Video**: Screen recording of all features (OBS Studio)
+6. **Medium Blog**: Technical writeup of architecture and challenges
+
+---
+
+> **Note**: This plan prioritizes **functionality over perfection**. We will build a working MVP first, then iterate on design and features. The goal is to demonstrate strong system design, clean code, and real-world problem-solving skills suitable for university evaluation.
